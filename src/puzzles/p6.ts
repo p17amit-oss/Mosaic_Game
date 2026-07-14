@@ -48,7 +48,7 @@ export const p6: PuzzleDefinition = {
       id: 'nara',
       label: 'Nara',
       kind: 'relay',
-      position: { x: 252, y: 262 },
+      position: { x: 262, y: 250 },
       relayDelay: 1,
       verifier: true, // absorbs rumours
       visualShape: 'figure',
@@ -57,7 +57,7 @@ export const p6: PuzzleDefinition = {
       id: 'tavi',
       label: 'Tavi',
       kind: 'relay',
-      position: { x: 116, y: 314 },
+      position: { x: 84, y: 292 },
       relayDelay: 1,
       visualShape: 'figure',
     },
