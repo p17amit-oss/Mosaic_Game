@@ -11,6 +11,7 @@ export const STRINGS = {
   reset: 'Reset',
   adjustPlan: 'Adjust plan',
   nextPuzzle: 'Next puzzle',
+  continueBtn: 'Continue',
   tryAnother: 'Try another solution',
   seeWhatHappened: 'See what happened',
   replayFlow: 'Replay the flow',
