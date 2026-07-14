@@ -1,0 +1,197 @@
+import type { PuzzleDefinition } from '../engine/types';
+
+// P7 — The Sudden Storm (teaches: Protect; honest uncertainty; keystone thinking)
+// The storm hits on turn 4: variant A = {garden, mill}, B = {mill, settlement},
+// picked 50/50 by the attempt seed. Both forecast paths cross at the mill.
+// Unshielded hit → offline. Shielded hit → −1 health, stays online.
+// The mill's output store is seeded (the system is already running), so the
+// settlement is fed from turn 1.
+export const p7: PuzzleDefinition = {
+  id: 'p7',
+  title: 'The Sudden Storm',
+  objectiveLine: 'A storm is coming — one of two paths. Two shields. Choose what survives.',
+  teaches: 'protect',
+  turns: 8,
+  tools: ['protect'],
+  shieldsAvailable: 2,
+  disturbances: [
+    {
+      id: 'storm',
+      kind: 'storm',
+      triggerTurn: 4,
+      durationTurns: 1,
+      variants: [
+        { affectedNodeIds: ['garden', 'mill'] }, // variant A
+        { affectedNodeIds: ['mill', 'settlement'] }, // variant B
+      ],
+    },
+  ],
+  nodes: [
+    {
+      id: 'spring',
+      label: 'Spring',
+      kind: 'source',
+      position: { x: 68, y: 96 },
+      resource: 'water',
+      productionPerTurn: 3,
+      storageCapacity: 3,
+      visualShape: 'circle',
+    },
+    {
+      id: 'garden',
+      label: 'Garden',
+      kind: 'consumer',
+      position: { x: 84, y: 306 },
+      resource: 'water',
+      consumptionPerTurn: 2,
+      minIntakePerTurn: 2,
+      health: 5,
+      shieldable: true,
+      visualShape: 'organic',
+    },
+    {
+      id: 'river',
+      label: 'River',
+      kind: 'source',
+      position: { x: 318, y: 92 },
+      resource: 'water',
+      productionPerTurn: 3,
+      storageCapacity: 3,
+      visualShape: 'circle',
+    },
+    {
+      id: 'mill',
+      label: 'Mill',
+      kind: 'converter',
+      position: { x: 236, y: 244 },
+      convert: { to: 'food', ratio: 1 },
+      storageCapacity: 6,
+      initialStored: 3, // output store seeded: the mill is already running
+      health: 5,
+      shieldable: true,
+      visualShape: 'rect',
+    },
+    {
+      id: 'settlement',
+      label: 'Settlement',
+      kind: 'consumer',
+      position: { x: 296, y: 430 },
+      resource: 'food',
+      consumptionPerTurn: 2,
+      minIntakePerTurn: 2,
+      health: 5,
+      shieldable: true,
+      visualShape: 'circle',
+    },
+  ],
+  threads: [
+    {
+      id: 't-spring-garden',
+      sourceId: 'spring',
+      destinationId: 'garden',
+      resource: 'water',
+      capacityPerLevel: [3],
+      level: 1,
+      delayTurns: 0,
+      lossPerTurn: 0,
+      editable: false,
+      strengthenable: false,
+      locked: true,
+      active: true,
+    },
+    {
+      id: 't-river-mill',
+      sourceId: 'river',
+      destinationId: 'mill',
+      resource: 'water',
+      capacityPerLevel: [3],
+      level: 1,
+      delayTurns: 0,
+      lossPerTurn: 0,
+      editable: false,
+      strengthenable: false,
+      locked: true,
+      active: true,
+    },
+    {
+      id: 't-mill-settlement',
+      sourceId: 'mill',
+      destinationId: 'settlement',
+      resource: 'food',
+      capacityPerLevel: [3],
+      level: 1,
+      delayTurns: 0,
+      lossPerTurn: 0,
+      editable: false,
+      strengthenable: false,
+      locked: true,
+      active: true,
+    },
+  ],
+  allowedConnections: [],
+  objectives: [
+    {
+      id: 'p7-operational',
+      mandatory: true,
+      description: 'Keep at least two of the three alive and supplied',
+      metric: 'operationalCount',
+      targetIds: ['garden', 'mill', 'settlement'],
+      comparator: '>=',
+      value: 2,
+      failureHeadline: 'The storm found the unguarded mill.',
+    },
+  ],
+  successHeadline: 'The storm passed. The valley held.',
+  resultDescriptors: [
+    {
+      id: 'p7-d-garden',
+      label: 'Garden',
+      kind: 'range',
+      metric: 'healthAtEnd',
+      targetId: 'garden',
+      ranges: [
+        { min: 0, max: 1, word: 'Lost to the storm' },
+        { min: 2, max: 3, word: 'Battered' },
+        { min: 4, max: 5, word: 'Standing' },
+      ],
+    },
+    {
+      id: 'p7-d-mill',
+      label: 'Mill',
+      kind: 'range',
+      metric: 'healthAtEnd',
+      targetId: 'mill',
+      ranges: [
+        { min: 0, max: 1, word: 'Lost to the storm' },
+        { min: 2, max: 3, word: 'Battered' },
+        { min: 4, max: 5, word: 'Turning' },
+      ],
+    },
+    {
+      id: 'p7-d-settlement',
+      label: 'Settlement',
+      kind: 'range',
+      metric: 'healthAtEnd',
+      targetId: 'settlement',
+      ranges: [
+        { min: 0, max: 1, word: 'Gone quiet' },
+        { min: 2, max: 3, word: 'Hungry' },
+        { min: 4, max: 5, word: 'Fed' },
+      ],
+    },
+  ],
+  hints: [
+    { text: 'Both storm paths pass through one place.', targetIds: ['mill'] },
+    { text: 'If the mill stops, the settlement stops eating.', targetIds: ['t-mill-settlement', 'settlement'] },
+    {
+      text: 'Shield what everything else depends on. Then shield one of its neighbours.',
+      targetIds: ['mill'],
+    },
+    {
+      text: 'Drag one shield onto the mill. Place the other on the garden or the settlement.',
+      targetIds: ['mill', 'garden', 'settlement'],
+    },
+  ],
+  intendedSolutionNote:
+    'Shield the mill plus either neighbour. {mill, garden} and {mill, settlement} pass BOTH variants (2/3 or 3/3 operational). {garden, settlement} fails both: the mill dies in either variant and the settlement starves from turn 4.',
+};

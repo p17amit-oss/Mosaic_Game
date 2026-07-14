@@ -1,0 +1,148 @@
+import type { PuzzleDefinition } from '../engine/types';
+
+// P3 — Two Gardens (teaches: scarcity + proportional allocation)
+// Spring yields 4/turn through a locked thread into the junction. Splitting the
+// junction's outflow feeds both gardens 2/2. The junction forwards with a
+// one-turn latency, so gardens fed through it are supplied from turn 2.
+export const p3: PuzzleDefinition = {
+  id: 'p3',
+  title: 'Two Gardens',
+  objectiveLine: 'Two gardens, one spring. Neither should stay dry.',
+  teaches: 'scarcity',
+  turns: 8,
+  tools: ['connect', 'redirect'],
+  shieldsAvailable: 0,
+  disturbances: [],
+  nodes: [
+    {
+      id: 'spring',
+      label: 'Spring',
+      kind: 'source',
+      position: { x: 196, y: 86 },
+      resource: 'water',
+      productionPerTurn: 4,
+      storageCapacity: 4,
+      visualShape: 'circle',
+    },
+    {
+      id: 'junction',
+      label: 'Junction',
+      kind: 'relay',
+      position: { x: 196, y: 244 },
+      visualShape: 'rect',
+    },
+    {
+      id: 'gardena',
+      label: 'Garden A',
+      kind: 'consumer',
+      position: { x: 96, y: 420 },
+      resource: 'water',
+      consumptionPerTurn: 2,
+      minIntakePerTurn: 2,
+      health: 5,
+      visualShape: 'organic',
+    },
+    {
+      id: 'gardenb',
+      label: 'Garden B',
+      kind: 'consumer',
+      position: { x: 296, y: 420 },
+      resource: 'water',
+      consumptionPerTurn: 2,
+      minIntakePerTurn: 2,
+      health: 5,
+      visualShape: 'organic',
+    },
+  ],
+  threads: [
+    {
+      id: 't-spring-junction',
+      sourceId: 'spring',
+      destinationId: 'junction',
+      resource: 'water',
+      capacityPerLevel: [4],
+      level: 1,
+      delayTurns: 0,
+      lossPerTurn: 0,
+      editable: false,
+      strengthenable: false,
+      locked: true,
+      active: true,
+    },
+    {
+      id: 't-junction-gardena',
+      sourceId: 'junction',
+      destinationId: 'gardena',
+      resource: 'water',
+      capacityPerLevel: [4],
+      level: 1,
+      delayTurns: 0,
+      lossPerTurn: 0,
+      editable: true,
+      strengthenable: false,
+      active: true,
+    },
+  ],
+  allowedConnections: [
+    { sourceId: 'junction', destinationId: 'gardenb', resource: 'water', capacityPerLevel: [4] },
+    { sourceId: 'spring', destinationId: 'gardenb', resource: 'water', capacityPerLevel: [4] },
+  ],
+  objectives: [
+    {
+      id: 'p3-both',
+      mandatory: true,
+      description: 'Water both gardens most turns',
+      metric: 'intakeTurns',
+      targetIds: ['gardena', 'gardenb'],
+      comparator: '>=',
+      value: 6,
+      threshold: 2,
+      failureHeadline: 'One garden thrived. One stayed dry.',
+    },
+  ],
+  successHeadline: 'Both gardens are drinking. The spring is enough.',
+  resultDescriptors: [
+    {
+      id: 'p3-d-a',
+      label: 'Garden A',
+      kind: 'range',
+      metric: 'intakeTurns',
+      targetId: 'gardena',
+      threshold: 2,
+      ranges: [
+        { min: 0, max: 2, word: 'Dry' },
+        { min: 3, max: 5, word: 'Thirsty' },
+        { min: 6, max: 8, word: 'Thriving' },
+      ],
+    },
+    {
+      id: 'p3-d-b',
+      label: 'Garden B',
+      kind: 'range',
+      metric: 'intakeTurns',
+      targetId: 'gardenb',
+      threshold: 2,
+      ranges: [
+        { min: 0, max: 2, word: 'Dry' },
+        { min: 3, max: 5, word: 'Thirsty' },
+        { min: 6, max: 8, word: 'Thriving' },
+      ],
+    },
+  ],
+  hints: [
+    { text: 'One garden is receiving no water at all.', targetIds: ['gardenb'] },
+    { text: 'All the water leaving the junction flows to a single garden.', targetIds: ['t-junction-gardena'] },
+    {
+      text: 'The junction could feed a second thread. The water will share itself.',
+      targetIds: ['junction', 'gardenb'],
+      ghost: { sourceId: 'junction', destinationId: 'gardenb' },
+    },
+    {
+      text: 'Drag a thread from the junction to Garden B.',
+      targetIds: ['junction', 'gardenb'],
+      ghost: { sourceId: 'junction', destinationId: 'gardenb' },
+    },
+  ],
+  intendedSolutionNote:
+    'Connect junction→gardenB → proportional split 2/2 from turn 2 (junction latency): 7 of 8 turns ≥ 2 for both. Alt: connect spring→gardenB directly (spring splits 2/2; B fed turns 1–8, A turns 2–8). Fail: leave B unconnected → B has 0 intake turns.',
+};
