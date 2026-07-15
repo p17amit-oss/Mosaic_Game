@@ -3,25 +3,9 @@
 // philosophy card copy.
 
 import { describe, expect, it } from 'vitest';
-import { allUiStrings } from './strings';
+import { allUiStrings, BANNED_WORDS } from './strings';
 import { PUZZLES } from '../puzzles';
 import { PHILOSOPHY_COPY } from '../engine/classify';
-
-const BANNED = [
-  'Perfect',
-  'Genius',
-  'Brilliant',
-  'Best solution',
-  'IQ',
-  'intelligence',
-  'score',
-  'test',
-  'personality',
-  'assessment',
-  'cognitive',
-  'profile',
-  'grade',
-];
 
 function puzzleStrings(): string[] {
   const out: string[] = [];
@@ -47,7 +31,7 @@ describe('copy rules', () => {
     expect(all.length).toBeGreaterThan(80);
   });
 
-  it.each(BANNED)('never contains "%s" in any casing', (banned) => {
+  it.each(BANNED_WORDS)('never contains "%s" in any casing', (banned) => {
     const needle = banned.toLowerCase();
     const offenders = all.filter((s) => s.toLowerCase().includes(needle));
     expect(offenders).toEqual([]);

@@ -29,6 +29,10 @@ const TURN_MS = 1100;
 const REPLAY_MS = Math.round(TURN_MS / 0.6);
 const REPLAY_PAUSE_MS = 2600;
 
+// Inspect is active from Puzzle 4 (The Working Mill) onward — puzzles simple
+// enough not to need it (P1–P3) are left untouched.
+const INSPECT_PUZZLE_IDS = new Set(['p4', 'p5', 'p6', 'p7', 'p8']);
+
 type Mode = 'edit' | 'running' | 'result' | 'replay';
 
 interface PS {
@@ -447,6 +451,7 @@ export function PuzzleScreen({ puzzle, puzzleIndex, total, reduced, baseSeed, on
           ghost={ghost}
           showForecast={puzzle.disturbances.some((d) => d.kind === 'storm') && mode === 'edit'}
           glowfin={glowfin}
+          inspectEnabled={INSPECT_PUZZLE_IDS.has(puzzle.id)}
           onConnect={(s, d) =>
             edit(applyConnect(puzzle, plan, s, d), 'thread_created', { from: s, to: d })
           }

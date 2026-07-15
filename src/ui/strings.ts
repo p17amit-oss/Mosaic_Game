@@ -75,3 +75,22 @@ export function allUiStrings(): string[] {
   }
   return out;
 }
+
+// Copy rules (§10): shared by copy.test.ts and inspect.test.ts so both the
+// static UI/puzzle text and the dynamically-generated inspect readouts are
+// swept against the same list.
+export const BANNED_WORDS = [
+  'Perfect',
+  'Genius',
+  'Brilliant',
+  'Best solution',
+  'IQ',
+  'intelligence',
+  'score',
+  'test',
+  'personality',
+  'assessment',
+  'cognitive',
+  'profile',
+  'grade',
+] as const;

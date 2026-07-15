@@ -15,6 +15,7 @@ import {
   legalConnectTargets,
   legalRedirectTargets,
 } from '../engine/plan';
+import { inspectNode, inspectThread } from '../engine/inspect';
 
 export const VIEW_W = 390;
 export const VIEW_H = 560;
@@ -34,6 +35,7 @@ export interface DioramaProps {
   ghost: { sourceId: string; destinationId: string; animated: boolean } | null;
   showForecast: boolean;
   glowfin: 'none' | 'jump' | 'home';
+  inspectEnabled: boolean;
   onConnect: (sourceId: string, destinationId: string) => void;
   onRedirect: (threadId: string, destinationId: string) => void;
   onStrengthen: (threadId: string, level: 1 | 2 | 3) => void;
@@ -249,6 +251,7 @@ export function Diorama(props: DioramaProps) {
     ghost,
     showForecast,
     glowfin,
+    inspectEnabled,
   } = props;
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<DragState>(null);
@@ -257,6 +260,13 @@ export function Diorama(props: DioramaProps) {
   const [lockAt, setLockAt] = useState<{ x: number; y: number } | null>(null);
   const [ripple, setRipple] = useState<{ x: number; y: number; key: number } | null>(null);
   const [shake, setShake] = useState<{ d: string; key: number } | null>(null);
+  const [inspectPopover, setInspectPopover] = useState<{
+    kind: 'node' | 'thread';
+    x: number;
+    y: number;
+    text: string;
+  } | null>(null);
+  const nodeTapRef = useRef<{ id: string; x: number; y: number } | null>(null);
   const dragRef = useRef<DragState>(null);
   dragRef.current = drag;
 
@@ -317,6 +327,7 @@ export function Diorama(props: DioramaProps) {
     svgRef.current?.setPointerCapture(e.pointerId);
     const p = toSvg(e.clientX, e.clientY);
     setChip(null);
+    setInspectPopover(null);
     setDrag({ kind: 'connect', sourceId: nodeId, x: p.x, y: p.y });
     props.onDragStart('connect');
   };
@@ -327,6 +338,7 @@ export function Diorama(props: DioramaProps) {
     svgRef.current?.setPointerCapture(e.pointerId);
     const p = toSvg(e.clientX, e.clientY);
     setChip(null);
+    setInspectPopover(null);
     clearPending();
     const timer = setTimeout(() => {
       pendingRef.current = null;
@@ -349,6 +361,7 @@ export function Diorama(props: DioramaProps) {
     e.stopPropagation();
     svgRef.current?.setPointerCapture(e.pointerId);
     const p = toSvg(e.clientX, e.clientY);
+    setInspectPopover(null);
     setDrag({ kind: 'shield-off', nodeId, x: p.x, y: p.y });
   };
 
@@ -357,7 +370,29 @@ export function Diorama(props: DioramaProps) {
     e.stopPropagation();
     svgRef.current?.setPointerCapture(e.pointerId);
     const p = toSvg(e.clientX, e.clientY);
+    setInspectPopover(null);
     setDrag({ kind: 'shield-place', x: p.x, y: p.y });
+  };
+
+  const onNodeTapDown = (nodeId: string, e: React.PointerEvent) => {
+    if (!inspectEnabled || !interactive) return;
+    const p = toSvg(e.clientX, e.clientY);
+    nodeTapRef.current = { id: nodeId, x: p.x, y: p.y };
+  };
+
+  const onNodeTapUp = (node: NodeDef, e: React.PointerEvent) => {
+    if (!inspectEnabled || !interactive) return;
+    const started = nodeTapRef.current;
+    nodeTapRef.current = null;
+    if (!started || started.id !== node.id || dragRef.current) return;
+    const p = toSvg(e.clientX, e.clientY);
+    if (dist(p.x, p.y, started.x, started.y) > 10) return; // moved too far: a drag, not a tap
+    setInspectPopover({
+      kind: 'node',
+      x: node.position.x,
+      y: node.position.y,
+      text: inspectNode(puzzle, plan, node.id),
+    });
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -373,11 +408,20 @@ export function Diorama(props: DioramaProps) {
     const p = toSvg(e.clientX, e.clientY);
     const pending = pendingRef.current;
     if (pending) {
-      // released before the hold: a tap. Strengthen chip if applicable.
+      // released before the hold: a tap. Strengthen chip if applicable, inspect readout if enabled.
       clearPending();
       const t = plan.threads.find((th) => th.id === pending.threadId);
-      if (t && t.strengthenable && puzzle.tools.includes('strengthen')) {
-        setChip({ threadId: t.id, x: pending.x, y: pending.y });
+      if (t) {
+        const willChip = t.strengthenable && puzzle.tools.includes('strengthen');
+        if (willChip) setChip({ threadId: t.id, x: pending.x, y: pending.y });
+        if (inspectEnabled) {
+          setInspectPopover({
+            kind: 'thread',
+            x: pending.x,
+            y: pending.y - (willChip ? 40 : 0),
+            text: inspectThread(puzzle, plan, t.id),
+          });
+        }
       }
       return;
     }
@@ -478,6 +522,7 @@ export function Diorama(props: DioramaProps) {
       preserveAspectRatio="xMidYMid meet"
       onPointerDown={() => {
         setChip(null);
+        setInspectPopover(null);
         props.onAnyPointerDown?.();
       }}
       onPointerMove={onPointerMove}
@@ -601,6 +646,8 @@ export function Diorama(props: DioramaProps) {
             className={nodeClass(n)}
             transform={`translate(${n.position.x} ${n.position.y})`}
             data-testid={`node-${n.id}`}
+            onPointerDown={(e) => onNodeTapDown(n.id, e)}
+            onPointerUp={(e) => onNodeTapUp(n, e)}
           >
             <g className="node-body">
               <NodeShape node={n} fillRatio={fillRatio} />
@@ -671,6 +718,7 @@ export function Diorama(props: DioramaProps) {
                   e.stopPropagation();
                   if (!current) props.onStrengthen(chipThread.id, level);
                   setChip(null);
+                  setInspectPopover(null);
                 }}
                 data-testid={`chip-l${level}`}
               >
@@ -737,6 +785,20 @@ export function Diorama(props: DioramaProps) {
             </g>
           )}
         </g>
+      )}
+
+      {/* inspect popover: one-line qualitative state, tap a node or thread to see it */}
+      {inspectPopover && (
+        <foreignObject
+          x={Math.min(Math.max(inspectPopover.x - 78, 6), VIEW_W - 162)}
+          y={Math.max(inspectPopover.y - 78, 4)}
+          width={156}
+          height={70}
+          pointerEvents="none"
+          data-testid="inspect-popover"
+        >
+          <div className="inspect-popover">{inspectPopover.text}</div>
+        </foreignObject>
       )}
     </svg>
   );
